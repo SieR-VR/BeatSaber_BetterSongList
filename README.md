@@ -1,5 +1,24 @@
 # Better Song List
 
+## ScoreSaber PPv3 fork
+
+Choose **Preferred Leaderboard → ScoreSaber PPv3** in Better Song List settings.
+The extra song panel shows stars from ScoreSaber realm 2 and an estimated PP
+value using that difficulty's own PP curve. The percentage is an estimate
+controlled by **PP Accuracy Scale**. It assumes no score modifiers.
+
+Selecting PPv3 sends the selected custom map's hash, characteristic and difficulty
+to ScoreSaber after a short delay. Results are cached in memory for up to 30 minutes.
+The panel shows `...` while loading, `-` for missing or unranked difficulties,
+and `N/A` for unavailable data. Sorting and filters still use the upstream sources.
+
+Build the project against your modded Beat Saber directory. With the game closed,
+replace `Plugins/BetterSongList.dll` with the built DLL. Keep the original as a
+backup outside Plugins. Run `pwsh -File tests/PPv3.ps1` after a Release build
+to check the DLL against the live ScoreSaber API.
+
+## Upstream project
+
 The smaller brother of [Better Song Search](https://github.com/kinsi55/BeatSaber_BetterSongSearch#better-song-search). Adds Various improvements to the Basegame Map list like Filters, a persisted state and much more. Aims to be highly optimized.
 
 ---

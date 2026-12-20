@@ -30,7 +30,7 @@
 				<list-setting
 					text='Preferred Leaderboard' apply-on-change="true" value="preferredLeaderboard"
 					choices="preferredLeaderboardChoices" bind-value="true"
-					hover-hint="Which leaderboards Star value should be displayed?"
+					hover-hint="Choose a star rating source. ScoreSaber PPv3 queries ScoreSaber online for the selected map."
 				/>
 				<macro.as-host host='cfgi'>
 					<slider-setting

@@ -62,6 +62,38 @@ namespace BetterSongList.HarmonyPatches.UI {
 		}
 
 		static StandardLevelDetailView lastInstance = null;
+		static CancellationTokenSource pending;
+
+		static float Accuracy(float stars) =>
+			.984f - Math.Max(0, (stars - 1.5f) / 11f / Config.Instance.AccuracyMultiplier) * .027f;
+
+		static async Task ShowV3(string hash, string characteristic, int difficulty) {
+			using(var request = new CancellationTokenSource()) {
+				pending = request;
+				try {
+					fields[0].text = fields[1].text = "...";
+					var rating = await ScoreSaberV3.Load(hash, characteristic, difficulty, request.Token);
+					if(request.IsCancellationRequested || extraUI == null)
+						return;
+					if(rating.Stars <= 0) {
+						fields[0].text = fields[1].text = "-";
+						return;
+					}
+					fields[1].text = rating.Stars.ToString("0.0#");
+					var acc = Accuracy(rating.Stars);
+					var pp = rating.Estimate(acc);
+					fields[0].text = pp.HasValue ? string.Format("{0:0} <size=2.5>({1:0.0%})</size>", pp.Value, acc) : "N/A";
+				} catch(Exception e) {
+					if(!request.IsCancellationRequested && extraUI != null) {
+						fields[0].text = fields[1].text = "N/A";
+						Plugin.Log.Warn($"ScoreSaber PPv3: {e.Message}");
+					}
+				} finally {
+					if(pending == request)
+						pending = null;
+				}
+			}
+		}
 
 		public static void UpdateState() {
 			if(lastInstance != null && lastInstance.isActiveAndEnabled)
@@ -87,10 +119,20 @@ namespace BetterSongList.HarmonyPatches.UI {
 
 			if(fields != null) {
 				var beatmapKey = __instance.beatmapKey;
+				pending?.Cancel();
+				fields[0].text = fields[1].text = "N/A";
+				var v3 = Config.Instance.PreferredLeaderboard == ScoreSaberV3.Name;
+				if(v3) {
+					var hash = BeatmapsUtil.GetHashOfLevel(__instance._beatmapLevel);
+					var mode = beatmapKey.beatmapCharacteristic?.serializedName;
+					fields[3].text = "?";
+					if(hash == null || string.IsNullOrEmpty(mode) || !Array.TrueForAll(hash.ToCharArray(), Uri.IsHexDigit))
+						fields[0].text = fields[1].text = "-";
+					else
+						_ = ShowV3(hash, mode, 1 + 2 * (int)beatmapKey.difficulty);
+				}
 
-				if(!SongDetailsUtil.isAvailable) {
-					fields[0].text = fields[1].text = "N/A";
-				} else if(SongDetailsUtil.songDetails != null) {
+				if(SongDetailsUtil.isAvailable && SongDetailsUtil.songDetails != null) {
 					void wrapper() {
 						// For now we can assume non-standard diff is unranked. Probably not changing any time soon i guess
 						var ch = (SongDetailsCache.Structs.MapCharacteristic)BeatmapsUtil.GetCharacteristicFromDifficulty(beatmapKey);
@@ -105,17 +147,17 @@ namespace BetterSongList.HarmonyPatches.UI {
 								ch
 							)
 						) {
-							fields[0].text = fields[1].text = fields[3].text = "?";
+							if(!v3)
+								fields[0].text = fields[1].text = fields[3].text = "?";
 							return;
-						} else {
+						} else if(!v3) {
 							var isSs = Config.Instance.PreferredLeaderboard == "ScoreSaber";
 							float stars = isSs ? diff.stars : diff.starsBeatleader;
 
 							if(stars <= 0) {
 								fields[0].text = fields[1].text = "-";
 							} else if(isSs) {
-								var acc = .984f - (Math.Max(0, (diff.stars - 1.5f) / (12.5f - 1.5f) / Config.Instance.AccuracyMultiplier) * .027f);
-								//acc *= 1 - ((1 - Config.Instance.AccuracyMultiplier) * 0.5f);
+								var acc = Accuracy(diff.stars);
 								var pp = PPUtil.PPPercentage(acc) * diff.stars * 42.1f;
 
 								fields[0].text = string.Format("{0:0} <size=2.5>({1:0.0%})</size>", pp, acc);
@@ -130,7 +172,7 @@ namespace BetterSongList.HarmonyPatches.UI {
 					}
 					wrapper();
 				// This might end up Double-Initing SongDetails but SongDetails handles that internally and only does it once so whatever
-				} else if(!SongDetailsUtil.finishedInitAttempt) {
+				} else if(SongDetailsUtil.isAvailable && !SongDetailsUtil.finishedInitAttempt) {
 					SongDetailsUtil.TryGet().ContinueWith(
 						x => { if(x.Result != null) UpdateState(); },
 						CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.FromCurrentSynchronizationContext()
