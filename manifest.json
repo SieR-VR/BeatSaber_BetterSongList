@@ -2,9 +2,9 @@
     "id": "BetterSongList",
     "name": "BetterSongList",
     "author": "Kinsi55",
-    "version": "0.4.3",
+    "version": "0.4.3-ppv3.1",
     "description": "Adds Various improvements to the Basegame Map list like Filters, a persisted state and much more",
-    "gameVersion": "1.42.0",
+    "gameVersion": "1.40.8",
     "dependsOn": {
         "BSIPA": "^4.3.5",
         "SongCore": "^3.15.1",
